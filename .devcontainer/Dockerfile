@@ -29,6 +29,10 @@ USER vscode
 WORKDIR /home/vscode
 
 # ── Firmware ──────────────────────────────────────────────────────────────────
+# The newest stable Rust, whatever the base image ships: RISC-V ESP builds need 1.100
+# or newer (mbedtls-rs links `wcslen`).
+RUN rustup update stable && rustup default stable
+
 # Raspberry Pi cross-compile target (64-bit) and the ESP RISC-V targets.
 RUN rustup target add aarch64-unknown-linux-gnu riscv32imc-unknown-none-elf riscv32imac-unknown-none-elf
 
@@ -40,7 +44,9 @@ RUN cargo binstall -y espup espflash
 RUN cargo binstall -y probe-rs-tools
 
 # Xtensa toolchain (`+esp`), used by xtask for ESP32/ESP32-S3 builds.
-RUN espup install --export-file /home/vscode/export-esp.sh
+# Held at 1.97.0.0: the 1.100.0.0 Xtensa toolchain fails to link esp-hal 1.1
+# (see firmware's .github/actions/install-xtensa).
+RUN espup install --toolchain-version 1.97.0.0 --export-file /home/vscode/export-esp.sh
 
 RUN echo "source /home/vscode/export-esp.sh" >> ~/.bashrc
 
